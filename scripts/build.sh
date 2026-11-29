@@ -3,9 +3,8 @@
 #  JIN-JAX3000C (MT7981B) -> OpenWrt 24.10.3  web-failsafe image builder
 # ============================================================================
 #
-#  Produces an AES-encrypted vendor container that the stock U-Boot recovery
-#  page (http://192.168.1.1/) accepts. See docs/REVERSE_ENGINEERING_NOTES.md
-#  for how this format was recovered.
+#  Produces an AES-encrypted container that the stock U-Boot recovery page
+#  (http://192.168.1.1/) accepts. See AGENTS.md for the flashing procedure.
 #
 #  Inputs (all from official OpenWrt, nothing device-specific):
 #    OpenWrt 24.10.3 mediatek/filogic mediatek_mt7981-rfb squashfs sysupgrade image
@@ -19,8 +18,14 @@
 #    LAN   : 192.168.1.1     WAN: eth1 dhcp
 #
 #  Requirements (Linux / WSL):
-#    mtools? no.  Need: unsquashfs mksquashfs mkimage dtc xz python3 openssl tar
+#    unsquashfs mksquashfs mkimage dtc xz python3 openssl tar
 #    Debian/Ubuntu: sudo apt install squashfs-tools u-boot-tools device-tree-compiler xz-utils
+#
+#  Env vars:
+#    OWRT_VER   OpenWrt release          (default 24.10.3)
+#    OWRT_ITB   use a local sysupgrade .itb instead of downloading
+#    WORK       build dir, MUST be a native Linux FS (default /tmp/jax3000c-build)
+#    OUT        output image path        (default <repo>/jax3000c-openwrt.img)
 # ============================================================================
 set -euo pipefail
 
@@ -49,7 +54,11 @@ mkdir -p "$WORK"
 cd "$WORK"
 
 # ---------------------------------------------------------------- 1. download
-if [ ! -f "$OWRT_BASE" ]; then
+if [ -n "${OWRT_ITB:-}" ]; then
+  [ -f "$OWRT_ITB" ] || die "OWRT_ITB not found: $OWRT_ITB"
+  cp -f "$OWRT_ITB" "$OWRT_BASE"
+  echo "== using local image: $OWRT_ITB =="
+elif [ ! -f "$OWRT_BASE" ]; then
   echo "== downloading $OWRT_BASE =="
   if command -v curl >/dev/null; then
     curl -fL --retry 3 -o "$OWRT_BASE" "$OWRT_URL"

@@ -1,0 +1,250 @@
+# AGENTS.md
+
+给 agent 的操作手册：**为 JIN-JAX3000C（烬路由，MT7981B）构建并刷入 OpenWrt 24.10.3。**
+
+目标产物是一个 `jax3000c-openwrt.img`，可直接上传到原厂 U-Boot 恢复页
+（`http://192.168.1.1/`）完成刷机。你不应尝试其他刷写方式（见 §6 禁止事项）。
+
+---
+
+## 0. 一句话流程
+
+```bash
+bash scripts/build.sh                     # 构建
+# 上传 jax3000c-openwrt.img 到 http://192.168.1.1/
+# 刷完：ssh root@192.168.1.1（无密码）
+```
+
+---
+
+## 1. 前置条件
+
+**工具链**（Debian/Ubuntu 或 WSL）：
+
+```bash
+sudo apt update
+sudo apt install -y squashfs-tools u-boot-tools device-tree-compiler xz-utils python3 openssl tar
+```
+
+必需命令：`unsquashfs` `mksquashfs` `mkimage` `dtc` `xz` `python3` `openssl` `tar`
+脚本会自动检查，缺哪个会直接报错。
+
+**文件系统**：构建目录必须是 **Linux 原生文件系统**（`/tmp`、`/home` 等）。
+在 WSL 下 `/mnt/c` `/mnt/d` 等 DrvFs 挂载点无法创建 `/dev` 设备节点，squashfs 打包会失败。
+脚本默认 `WORK=/tmp/jax3000c-build`，无需改动。若在纯 Linux 上可直接用默认值。
+
+**网络**：默认从 `downloads.openwrt.org` 下载官方镜像。离线构建用 `OWRT_ITB=` 指定本地文件（见 §3）。
+
+---
+
+## 2. 目录结构
+
+```
+scripts/build.sh          主构建脚本
+scripts/make_container.py TAR → 厂商可接受的加密容器（内置自检）
+scripts/apply_preset.py   把 preset/ 写入 squashfs 根目录
+scripts/kernel.its        内核 FIT 描述（LZMA 内核 + 设备树）
+dt/jax3000c.dts           设备树源码
+preset/etc/config/        要烤进固件的配置（WiFi / 网络）
+```
+
+---
+
+## 3. 构建
+
+```bash
+cd <repo>
+bash scripts/build.sh
+```
+
+产物：`jax3000c-openwrt.img`（约 9.5 MB），脚本结尾会打印 md5 和 `SELF-CHECK PASSED`。
+
+**环境变量**：
+
+| 变量 | 作用 | 默认 |
+|---|---|---|
+| `OWRT_VER` | OpenWrt 版本 | `24.10.3` |
+| `OWRT_ITB` | 用本地 sysupgrade `.itb`，不联网 | 空（联网下载） |
+| `WORK` | 构建目录（必须原生 Linux FS） | `/tmp/jax3000c-build` |
+| `OUT` | 输出路径 | `<repo>/jax3000c-openwrt.img` |
+
+离线构建示例：
+
+```bash
+OWRT_ITB=/path/to/openwrt-24.10.3-mediatek-filogic-mediatek_mt7981-rfb-squashfs-sysupgrade.itb \
+  bash scripts/build.sh
+```
+
+**成功的判据**（三条都要满足）：
+
+1. 末尾出现 `SELF-CHECK PASSED`
+2. 打印的 `md5` 非空，文件存在且 > 9 MB
+3. `part[0] name=b'firmware'`（说明 part 表正确）
+
+---
+
+## 4. 改配置（改完重新构建）
+
+所有可改项都在 `preset/`：
+
+**`preset/etc/config/wireless`** —— WiFi
+
+- 2.4G 段 `radio0`、5G 段 `radio1`
+- ⚠️ **每个 `config wifi-device` 必须保留 `option path`**：
+  - 2.4G：`option path 'platform/soc/18000000.wifi'`
+  - 5G：`option path 'platform/soc/18000000.wifi+1'`
+  删掉或写错，PHY 绑不上，AP 完全不启动（`wifi status` 会显示 `retry_setup_failed: true`）。
+- 改 SSID 改 `option ssid`；要加密就把 `option encryption 'none'` 换成 `psk2` 并加 `option key '密码'`。
+
+**`preset/etc/config/network`** —— 网络
+
+- `lan`：默认 `192.168.1.1/24`，桥接 `lan1`-`lan4`
+- `wan`：默认 `eth1` + `dhcp`。PPPoE 改成 `option proto 'pppoe'` 并加
+  `option username` / `option password`。
+
+**root 密码**：构建时**强制清空**（`root::`）。如需设密码，改 `scripts/apply_preset.py`
+里的 `clear_root_password()` 调用。
+
+**SSH 公钥**：把公钥放到 `preset/authorized_keys`，构建时会装到
+`/etc/dropbear/authorized_keys`。
+
+改完直接重跑 `bash scripts/build.sh`。
+
+---
+
+## 5. 刷机步骤
+
+### 5.1 进入恢复页
+
+**重要前提**：恢复页（`http://192.168.1.1/`）只在**原厂 U-Boot 引导失败时**才出现。
+设备一旦跑起 OpenWrt，就没有恢复页了——要再刷必须让它回到 U-Boot 的失败路径。
+
+进入方式（任选，成功率从高到低）：
+
+1. **原厂固件状态下重启**：路由器断电重启。原厂固件若引导失败会自动进恢复页。
+2. **按住复位键上电**：按住 reset 键（GPIO1，低有效）再上电，保持 10 秒。
+   U-Boot 的 `webuibtn=1`（GPIO1）检测到按下会直接进 web failsafe。
+3. **已在 OpenWrt 里**：先 `ssh root@192.168.1.1 reboot`，重启瞬间按住 reset。
+
+> 若设备已经在跑 OpenWrt 且无法进恢复页，只能用**串口（115200 8N1）**在 U-Boot
+> 阶段打断、或从 OpenWrt 里手工擦 `ubi` 分区制造引导失败。串口不可得时**不要**
+> 冒险，因为一旦擦坏又没有恢复页就只能上编程器。
+
+确认恢复页可达：
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.1.1/
+# 恢复页：200 或 405
+# 已跑 OpenWrt：200，但 POST /upload 会返回 404（用来区分）
+```
+
+PC 需接 LAN 口，网段 `192.168.1.x`。
+
+### 5.2 上传固件
+
+在浏览器打开 `http://192.168.1.1/`，选择 `jax3000c-openwrt.img` 上传。
+
+**命令行等价方式**（若页面不方便）：
+
+```bash
+# 先确认是恢复页（返回非 404）
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://192.168.1.1/upload
+# 若不是 404，再上传
+curl -F "firmware=@jax3000c-openwrt.img" http://192.168.1.1/upload
+```
+
+上传后设备会校验容器并写入 NAND，然后自动重启。整个过程 1–3 分钟。
+页面上出现成功提示、设备重启即完成。
+
+### 5.3 验证
+
+```bash
+# 等约 60–90 秒
+ping 192.168.1.1
+
+# 无密码 SSH
+ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no root@192.168.1.1 \
+  'uname -r; cat /etc/openwrt_release | head -3'
+
+# 期望：6.6.104 / OpenWrt 24.10.3
+```
+
+连 WiFi：SSID `OpenWRT`（2.4G）或 `OpenWRT-5G`（5G），开放网络。
+
+### 5.4 刷后检查清单
+
+```bash
+ssh root@192.168.1.1 '
+  uname -r                                    # 6.6.104
+  iw dev | grep -E "Interface|ssid"           # phy0-ap0 / phy1-ap0 + 两个 SSID
+  wifi status | grep -c "\"up\": true"        # 期望 2
+  mount | grep overlay                        # /dev/ubi0_2
+  df -h /overlay | tail -1                    # 有可写空间
+'
+```
+
+四项都对 = 刷机成功。
+
+---
+
+## 6. 禁止事项（会失败或变砖）
+
+1. **不要**用 `sysupgrade` 或 OpenWrt 内部刷写命令。恢复页只接受本仓库格式。
+2. **不要**用 Linux 的 `ubiformat` / `ubiupdatevol` 往 `/dev/mtd*` 写 UBI。
+   原厂 U-Boot 走 NMBM 块映射，两边不一致，写完必然引导失败回恢复页。
+3. **不要**把内核换回 gzip 压缩（官方镜像里的原始内核就是 gzip）。该 U-Boot
+   不能解压 gzip，会停在恢复页。脚本已自动转成 LZMA，别改这段。
+4. **不要**在 WSL 的 `/mnt/*` 里跑构建（设备节点创建失败）。
+5. **不要**动 `BL2` / `FIP` / `Factory` / `FID` 分区——本方案只写 `ubi` 分区，
+   保留恢复页作为保底。
+
+---
+
+## 7. 回滚原厂
+
+恢复页同样接受原厂 OTA 包（`jin-V1.0.18_dev.a9d22a7e` 之类的官方固件文件）。
+在 `http://192.168.1.1/` 上传它即可回到原厂固件。
+
+**刷机前建议先确认手上有该文件**，它是唯一的保底手段。
+
+---
+
+## 8. 故障排查
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 上传后立刻 `UPDATE FAILED` | 文件不是本脚本产物，或缺 AES 封装 | 用 `scripts/build.sh` 的产物，别手工改 |
+| 脚本报 `missing tool` | 工具链不全 | 按 §1 安装 |
+| `create_inode: failed to create character device .../dev/console` | 在 DrvFs/网络盘上打包 | 设 `WORK=/tmp/jax3000c-build` |
+| 构建成功但刷完回恢复页 | 内核压缩方式或配置被改坏 | 别改 §3 的内核 LZMA 那段，重跑脚本 |
+| 刷完能 SSH 但无 WiFi | `wifi-device` 缺 `path` | 按 §4 检查 `preset/etc/config/wireless` |
+| `iw dev` 为空 | 同上（PHY 未绑定） | 同上 |
+| `eth1` 无 IPv4 | 未接宽带上联，DHCP 拿不到 | 正常，接上联或配 PPPoE |
+
+**日志**：构建过程全部打印到 stdout，任何 `ERROR:` 行即失败原因。
+设备侧诊断：`ssh root@192.168.1.1 'dmesg | grep -iE "mt76\|ubi\|nmbm"'`。
+
+---
+
+## 9. 硬件参数（供核对）
+
+| 项 | 值 |
+|---|---|
+| SoC | MT7981B（2×Cortex-A53，aarch64） |
+| RAM | 512 MB |
+| NAND | 128 MB SPI-NAND（page 2048，OOB 64，eraseblock 128 KiB） |
+| WiFi | MT7976（2.4G + 5G） |
+| WAN | eth1，2.5G |
+| LAN | lan1–lan4，MT7531 交换机 |
+
+分区（原厂，本方案只写 `ubi`）：
+
+```
+BL2        0x000000   1 MiB
+u-boot-env 0x100000   512 KiB
+Factory    0x180000   2 MiB     WiFi EEPROM
+FIP        0x380000   1.875 MiB U-Boot 本体
+FID        0x560000   128 KiB   产品型号信息
+log        0x580000   256 KiB
+ubi        0x5c0000   ~118 MiB  kernel / rootfs / rootfs_data
+```
