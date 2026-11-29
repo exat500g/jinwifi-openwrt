@@ -41,11 +41,13 @@ sudo apt install -y squashfs-tools u-boot-tools device-tree-compiler xz-utils py
 
 ```
 scripts/build.sh          主构建脚本
-scripts/make_container.py TAR → 厂商可接受的加密容器（内置自检）
+scripts/make_container.py TAR → 厂商可接受的 AES 加密容器（含自检）
+scripts/pack.sh           同上，纯 shell+openssl 实现（无 Python 依赖）
 scripts/apply_preset.py   把 preset/ 写入 squashfs 根目录
 scripts/kernel.its        内核 FIT 描述（LZMA 内核 + 设备树）
 dt/jax3000c.dts           设备树源码
 preset/etc/config/        要烤进固件的配置（WiFi / 网络）
+docs/IMAGE_FORMAT.md      AES 加密容器格式规范（完整可独立实现）
 ```
 
 ---
@@ -80,6 +82,50 @@ OWRT_ITB=/path/to/openwrt-24.10.3-mediatek-filogic-mediatek_mt7981-rfb-squashfs-
 1. 末尾出现 `SELF-CHECK PASSED`
 2. 打印的 `md5` 非空，文件存在且 > 9 MB
 3. `part[0] name=b'firmware'`（说明 part 表正确）
+
+---
+
+## 3a. AES 加密封装（要单独重打包时看这节）
+
+成品镜像就是一个 **AES-128-CBC 加密的私有容器**。若已有 `sysupgrade.tar`
+（内含 `sysupgrade-*/kernel` 与 `sysupgrade-*/root`），可以只做封装：
+
+```bash
+python3 scripts/make_container.py sysupgrade.tar out.img
+# 或纯 shell（无 Python 依赖）
+bash scripts/pack.sh sysupgrade.tar out.img
+```
+
+两个脚本产出的文件**逐字节相同**，且都会自检。
+
+### 加密参数（硬性要求）
+
+| 项 | 值 |
+|---|---|
+| 算法 | **AES-128-CBC**，无填充（`nopad`） |
+| 密钥 | `*jin--firwmware*`（16 字节 ASCII，厂商把 firmware 拼错） |
+| IV | 16 字节 `0x00` |
+| 明文补零 | 长度补到 16 的整数倍，用 `0x00` |
+
+### 明文结构（共 60 字节头 + 24 字节 part 条目 + TAR）
+
+| 偏移 | 长度 | 字段 |
+|---|---|---|
+| `0x00` | 16 | MD5，覆盖 `plain[0x10 : 60 + pack_size]` |
+| `0x10` | 4 (LE) | `head_size` = **60** |
+| `0x14` | 16 | `product` = `"mt7981"` + NUL 填充 |
+| `0x24` | 16 | `model` = `"jin"` + NUL 填充 |
+| `0x34` | 4 (LE) | `pack_size` = `24 + len(tar)` |
+| `0x38` | 4 (LE) | `num_parts` = **1** |
+| `0x3C` | 4 (LE) | part: `head_size` = 24 |
+| `0x40` | 16 | part: `name` = `"firmware"` + NUL 填充 |
+| `0x50` | 4 (LE) | part: `data_size` = `len(tar)` |
+| `0x54` | — | TAR 字节 |
+
+**TAR 要求**：`ustar` 格式、checksum 正确、成员名 `sysupgrade-*/kernel`（FIT，内核 LZMA）
+与 `sysupgrade-*/root`（squashfs）。
+
+完整规范与纯 openssl 逐步命令见 `docs/IMAGE_FORMAT.md`。
 
 ---
 
@@ -197,6 +243,18 @@ ssh root@192.168.1.1 '
 4. **不要**在 WSL 的 `/mnt/*` 里跑构建（设备节点创建失败）。
 5. **不要**动 `BL2` / `FIP` / `Factory` / `FID` 分区——本方案只写 `ubi` 分区，
    保留恢复页作为保底。
+6. **不要**改 AES 参数（密钥/IV/头部字段）。改错一个字节，页面就 `UPDATE FAILED`。
+   如需重打包，用 §3a 的两个脚本，不要手工拼。
+
+---
+
+## 6a. 只改 AES 相关参数时怎么办
+
+如果你确实需要换 `product` / `model`（比如刷到别的机型），在启动时读 FID 分区
+（`mtd5`）的 TLV：`tag 0xa1` = product，`tag 0xa2` = model。把 `make_container.py`
+顶部的常量改成读到的值即可。**默认的 `mt7981` / `jin` 就是本机实测值。**
+
+其余任何情况都不要动这个格式。
 
 ---
 

@@ -36,12 +36,25 @@ WiFi、网络、密码、SSH 公钥都可在 `preset/` 里改后重新构建。
 ```
 AGENTS.md                agent 操作手册（构建 + 刷机 + 排错）
 scripts/build.sh         主构建脚本
-scripts/make_container.py 打包成恢复页可接受的镜像格式
+scripts/make_container.py 打包成恢复页可接受的 AES 加密镜像
+scripts/pack.sh          同上，纯 shell/openssl 版
 scripts/apply_preset.py  把 preset/ 烤进根文件系统
 scripts/kernel.its       内核 FIT 描述
 dt/jax3000c.dts          设备树
 preset/                  固件预设配置
+docs/IMAGE_FORMAT.md     AES 加密容器格式规范
 ```
+
+## 关于 AES 加密封装
+
+恢复页只接受 **AES-128-CBC 加密的私有容器**（密钥 `*jin--firwmware*`，IV 全零），
+裸 FIT/UBI 一律拒绝。已有 `sysupgrade.tar` 时可单独封装：
+
+```bash
+python3 scripts/make_container.py sysupgrade.tar out.img   # 或 bash scripts/pack.sh
+```
+
+完整格式规范见 [docs/IMAGE_FORMAT.md](docs/IMAGE_FORMAT.md)。
 
 ---
 
