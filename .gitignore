@@ -1,0 +1,18 @@
+# Build artifacts
+.work/
+*.img
+*.itb
+*.ubi
+*.bin
+*.dtb
+
+# Keep the DT source
+!dt/*.dts
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,871 @@
+/dts-v1/;
+
+/ {
+	compatible = "mediatek,mt7981-rfb\0mediatek,mt7981";
+	interrupt-parent = <0x01>;
+	#address-cells = <0x02>;
+	#size-cells = <0x02>;
+	model = "MediaTek MT7981 RFB";
+	cpus {
+		#address-cells = <0x01>;
+		#size-cells = <0x00>;
+		cpu@0 {
+			compatible = "arm,cortex-a53";
+			reg = <0x00>;
+			device_type = "cpu";
+			enable-method = "psci";
+		};
+		cpu@1 {
+			compatible = "arm,cortex-a53";
+			reg = <0x01>;
+			device_type = "cpu";
+			enable-method = "psci";
+		};
+	};
+	ice_debug {
+		compatible = "mediatek,mt7981-ice_debug\0mediatek,mt2701-ice_debug";
+		clocks = <0x02 0x19>;
+		clock-names = "ice_dbg";
+		phandle = <0x27>;
+	};
+	oscillator-40m {
+		compatible = "fixed-clock";
+		clock-frequency = <0x2625a00>;
+		clock-output-names = "clkxtal";
+		#clock-cells = <0x00>;
+		phandle = <0x28>;
+	};
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "smc";
+	};
+	pwm-fan {
+		compatible = "pwm-fan";
+		cooling-levels = <0x00 0x3f 0x5f 0x7f 0x9f 0xbf 0xdf 0xff>;
+		#cooling-cells = <0x02>;
+		status = "disabled";
+		phandle = <0x21>;
+	};
+	regulator-3p3v {
+		compatible = "regulator-fixed";
+		regulator-name = "fixed-3.3V";
+		regulator-min-microvolt = <0x325aa0>;
+		regulator-max-microvolt = <0x325aa0>;
+		regulator-boot-on;
+		regulator-always-on;
+		phandle = <0x0c>;
+	};
+	reserved-memory {
+		ranges;
+		#address-cells = <0x02>;
+		#size-cells = <0x02>;
+		ramoops@42ff0000 {
+			compatible = "ramoops";
+			reg = <0x00 0x42ff0000 0x00 0x10000>;
+			record-size = <0x1000>;
+		};
+		secmon@43000000 {
+			reg = <0x00 0x43000000 0x00 0x30000>;
+			no-map;
+			phandle = <0x29>;
+		};
+		wmcpu-reserved@47c80000 {
+			reg = <0x00 0x47c80000 0x00 0x100000>;
+			no-map;
+			phandle = <0x03>;
+		};
+		wo-emi@47d80000 {
+			reg = <0x00 0x47d80000 0x00 0x40000>;
+			no-map;
+			phandle = <0x11>;
+		};
+		wo-data@47dc0000 {
+			reg = <0x00 0x47dc0000 0x00 0x240000>;
+			no-map;
+			phandle = <0x12>;
+		};
+	};
+	soc {
+		compatible = "simple-bus";
+		ranges;
+		#address-cells = <0x02>;
+		#size-cells = <0x02>;
+		interrupt-controller@c000000 {
+			compatible = "arm,gic-v3";
+			reg = <0x00 0xc000000 0x00 0x40000 0x00 0xc080000 0x00 0x200000>;
+			interrupt-parent = <0x01>;
+			interrupts = <0x01 0x09 0x04>;
+			interrupt-controller;
+			#interrupt-cells = <0x03>;
+			phandle = <0x01>;
+		};
+		consys@10000000 {
+			compatible = "mediatek,mt7981-consys";
+			reg = <0x00 0x10000000 0x00 0x8600000>;
+			memory-region = <0x03>;
+			phandle = <0x2a>;
+		};
+		clock-controller@10001000 {
+			compatible = "mediatek,mt7981-infracfg\0syscon";
+			reg = <0x00 0x10001000 0x00 0x1000>;
+			#clock-cells = <0x01>;
+			phandle = <0x02>;
+		};
+		wed_pcie@10003000 {
+			compatible = "mediatek,wed_pcie";
+			reg = <0x00 0x10003000 0x00 0x10>;
+			phandle = <0x2b>;
+		};
+		clock-controller@1001b000 {
+			compatible = "mediatek,mt7981-topckgen\0syscon";
+			reg = <0x00 0x1001b000 0x00 0x1000>;
+			#clock-cells = <0x01>;
+			phandle = <0x04>;
+		};
+		watchdog@1001c000 {
+			compatible = "mediatek,mt7986-wdt\0mediatek,mt6589-wdt";
+			reg = <0x00 0x1001c000 0x00 0x1000>;
+			interrupts = <0x00 0x6e 0x04>;
+			#reset-cells = <0x01>;
+			status = "okay";
+			phandle = <0x1e>;
+		};
+		clock-controller@1001e000 {
+			compatible = "mediatek,mt7981-apmixedsys\0syscon";
+			reg = <0x00 0x1001e000 0x00 0x1000>;
+			#clock-cells = <0x01>;
+			phandle = <0x09>;
+		};
+		pwm@10048000 {
+			compatible = "mediatek,mt7981-pwm";
+			reg = <0x00 0x10048000 0x00 0x1000>;
+			clocks = <0x02 0x0e 0x02 0x0d 0x02 0x0f 0x02 0x10 0x02 0x11>;
+			clock-names = "top\0main\0pwm1\0pwm2\0pwm3";
+			#pwm-cells = <0x02>;
+			phandle = <0x2c>;
+		};
+		syscon@10060000 {
+			compatible = "mediatek,mt7981-sgmiisys_0\0syscon";
+			reg = <0x00 0x10060000 0x00 0x1000>;
+			mediatek,pnswap;
+			#clock-cells = <0x01>;
+			phandle = <0x18>;
+		};
+		syscon@10070000 {
+			compatible = "mediatek,mt7981-sgmiisys_1\0syscon";
+			reg = <0x00 0x10070000 0x00 0x1000>;
+			#clock-cells = <0x01>;
+			phandle = <0x19>;
+		};
+		crypto@10320000 {
+			compatible = "inside-secure,safexcel-eip97";
+			reg = <0x00 0x10320000 0x00 0x40000>;
+			interrupts = <0x00 0x74 0x04 0x00 0x75 0x04 0x00 0x76 0x04 0x00 0x77 0x04>;
+			interrupt-names = "ring0\0ring1\0ring2\0ring3";
+			clocks = <0x04 0x42>;
+			clock-names = "top_eip97_ck";
+			assigned-clocks = <0x04 0x63>;
+			assigned-clock-parents = <0x04 0x15>;
+			status = "okay";
+			phandle = <0x2d>;
+		};
+		serial@11002000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0x00 0x11002000 0x00 0x400>;
+			interrupts = <0x00 0x7b 0x04>;
+			clocks = <0x02 0x01 0x02 0x1f>;
+			clock-names = "baud\0bus";
+			assigned-clocks = <0x04 0x50 0x02 0x01>;
+			assigned-clock-parents = <0x04 0x00 0x04 0x50>;
+			pinctrl-0 = <0x05>;
+			pinctrl-names = "default";
+			status = "okay";
+			phandle = <0x2e>;
+		};
+		serial@11003000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0x00 0x11003000 0x00 0x400>;
+			interrupts = <0x00 0x7c 0x04>;
+			clocks = <0x02 0x02 0x02 0x20>;
+			clock-names = "baud\0bus";
+			assigned-clocks = <0x04 0x50 0x02 0x02>;
+			assigned-clock-parents = <0x04 0x00 0x04 0x50>;
+			status = "disabled";
+			phandle = <0x2f>;
+		};
+		serial@11004000 {
+			compatible = "mediatek,mt6577-uart";
+			reg = <0x00 0x11004000 0x00 0x400>;
+			interrupts = <0x00 0x7d 0x04>;
+			clocks = <0x02 0x03 0x02 0x21>;
+			clock-names = "baud\0bus";
+			assigned-clocks = <0x04 0x50 0x02 0x03>;
+			assigned-clock-parents = <0x04 0x00 0x04 0x50>;
+			status = "disabled";
+			phandle = <0x30>;
+		};
+		snfi@11005000 {
+			compatible = "mediatek,mt7986-snand";
+			reg = <0x00 0x11005000 0x00 0x1000 0x00 0x11006000 0x00 0x1000>;
+			reg-names = "nfi\0ecc";
+			interrupts = <0x00 0x79 0x04>;
+			clocks = <0x02 0x25 0x02 0x24 0x02 0x26>;
+			clock-names = "pad_clk\0nfi_clk\0nfi_hclk";
+			assigned-clocks = <0x04 0x4d 0x04 0x4c>;
+			assigned-clock-parents = <0x04 0x06 0x04 0x06>;
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "disabled";
+			phandle = <0x31>;
+		};
+		i2c@11007000 {
+			compatible = "mediatek,mt7981-i2c";
+			reg = <0x00 0x11007000 0x00 0x1000 0x00 0x10217080 0x00 0x80>;
+			interrupts = <0x00 0x88 0x04>;
+			clock-div = <0x01>;
+			clocks = <0x02 0x1e 0x02 0x1a 0x02 0x33 0x02 0x34>;
+			clock-names = "main\0dma\0arb\0pmic";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "disabled";
+			phandle = <0x32>;
+		};
+		spi@11009000 {
+			compatible = "mediatek,mt7986-spi-ipm\0mediatek,spi-ipm";
+			reg = <0x00 0x11009000 0x00 0x100>;
+			interrupts = <0x00 0x8e 0x04>;
+			clocks = <0x04 0x02 0x04 0x4e 0x02 0x22 0x02 0x23>;
+			clock-names = "parent-clk\0sel-clk\0spi-clk\0hclk";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "disabled";
+			phandle = <0x33>;
+		};
+		spi@1100a000 {
+			compatible = "mediatek,mt7986-spi-ipm\0mediatek,spi-ipm";
+			reg = <0x00 0x1100a000 0x00 0x100>;
+			interrupts = <0x00 0x8c 0x04>;
+			clocks = <0x04 0x02 0x04 0x4e 0x02 0x27 0x02 0x29>;
+			clock-names = "parent-clk\0sel-clk\0spi-clk\0hclk";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <0x06>;
+			phandle = <0x34>;
+			spi_nand@0 {
+				#address-cells = <0x01>;
+				#size-cells = <0x01>;
+				compatible = "spi-nand";
+				reg = <0x00>;
+				spi-max-frequency = <0x989680>;
+				spi-tx-bus-width = <0x04>;
+				spi-rx-bus-width = <0x04>;
+				partitions {
+					compatible = "fixed-partitions";
+					#address-cells = <0x01>;
+					#size-cells = <0x01>;
+					partition@0 {
+						label = "BL2";
+						reg = <0x00000000 0x00100000>;
+						read-only;
+					};
+					partition@100000 {
+						label = "u-boot-env";
+						reg = <0x00100000 0x00080000>;
+						read-only;
+					};
+					partition@180000 {
+						label = "Factory";
+						reg = <0x00180000 0x00200000>;
+						read-only;
+						phandle = <0x98>;
+					};
+					partition@380000 {
+						label = "FIP";
+						reg = <0x00380000 0x001e0000>;
+						read-only;
+					};
+					partition@560000 {
+						label = "FID";
+						reg = <0x00560000 0x00020000>;
+						read-only;
+					};
+					partition@580000 {
+						label = "log";
+						reg = <0x00580000 0x00040000>;
+						read-only;
+					};
+					partition@5c0000 {
+						label = "ubi";
+						reg = <0x005c0000 0x07640000>;
+						compatible = "linux,ubi";
+					};
+				};
+			};
+		};
+		spi@1100b000 {
+			compatible = "mediatek,mt7986-spi-ipm\0mediatek,spi-ipm";
+			reg = <0x00 0x1100b000 0x00 0x100>;
+			interrupts = <0x00 0x8d 0x04>;
+			clocks = <0x04 0x02 0x04 0x4f 0x02 0x28 0x02 0x2a>;
+			clock-names = "parent-clk\0sel-clk\0spi-clk\0hclk";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "disabled";
+			phandle = <0x35>;
+		};
+		thermal@1100c800 {
+			compatible = "mediatek,mt7981-thermal\0mediatek,mt7986-thermal";
+			reg = <0x00 0x1100c800 0x00 0x800>;
+			interrupts = <0x00 0x8a 0x04>;
+			clocks = <0x02 0x1d 0x02 0x30>;
+			clock-names = "therm\0auxadc";
+			nvmem-cells = <0x07>;
+			nvmem-cell-names = "calibration-data";
+			#thermal-sensor-cells = <0x01>;
+			mediatek,auxadc = <0x08>;
+			mediatek,apmixedsys = <0x09>;
+			phandle = <0x20>;
+		};
+		adc@1100d000 {
+			compatible = "mediatek,mt7981-auxadc\0mediatek,mt7986-auxadc\0mediatek,mt7622-auxadc";
+			reg = <0x00 0x1100d000 0x00 0x1000>;
+			clocks = <0x02 0x30 0x02 0x31>;
+			clock-names = "main\032k";
+			#io-channel-cells = <0x01>;
+			phandle = <0x08>;
+		};
+		usb@11200000 {
+			compatible = "mediatek,mt7986-xhci\0mediatek,mtk-xhci";
+			reg = <0x00 0x11200000 0x00 0x2e00 0x00 0x11203e00 0x00 0x100>;
+			reg-names = "mac\0ippc";
+			interrupts = <0x00 0xad 0x04>;
+			clocks = <0x02 0x37 0x02 0x38 0x02 0x35 0x02 0x36 0x04 0x6b>;
+			clock-names = "sys_ck\0ref_ck\0mcu_ck\0dma_ck\0xhci_ck";
+			phys = <0x0a 0x03 0x0b 0x04>;
+			vusb33-supply = <0x0c>;
+			status = "okay";
+			vbus-supply = <0x0d>;
+			phandle = <0x36>;
+		};
+		audio-controller@11210000 {
+			compatible = "mediatek,mt79xx-audio";
+			reg = <0x00 0x11210000 0x00 0x9000>;
+			interrupts = <0x00 0x6a 0x04>;
+			clocks = <0x02 0x13 0x02 0x14 0x02 0x15 0x02 0x16 0x02 0x17 0x04 0x65>;
+			clock-names = "aud_bus_ck\0aud_26m_ck\0aud_l_ck\0aud_aud_ck\0aud_eg2_ck\0aud_sel";
+			assigned-clocks = <0x04 0x65 0x04 0x66 0x04 0x67 0x04 0x68>;
+			assigned-clock-parents = <0x04 0x10 0x04 0x12 0x04 0x10 0x04 0x12>;
+			status = "disabled";
+			phandle = <0x37>;
+		};
+		mmc@11230000 {
+			compatible = "mediatek,mt7986-mmc\0mediatek,mt7981-mmc";
+			reg = <0x00 0x11230000 0x00 0x1000 0x00 0x11c20000 0x00 0x1000>;
+			interrupts = <0x00 0x8f 0x04>;
+			clocks = <0x02 0x2c 0x02 0x2d 0x02 0x2f 0x02 0x2e>;
+			assigned-clocks = <0x04 0x54 0x04 0x55>;
+			assigned-clock-parents = <0x04 0x02 0x04 0x1c>;
+			clock-names = "source\0hclk\0axi_cg\0ahb_cg";
+			status = "disabled";
+			phandle = <0x38>;
+		};
+		pcie@11280000 {
+			compatible = "mediatek,mt7981-pcie\0mediatek,mt8192-pcie";
+			reg = <0x00 0x11280000 0x00 0x4000>;
+			reg-names = "pcie-mac";
+			ranges = <0x82000000 0x00 0x20000000 0x00 0x20000000 0x00 0x10000000>;
+			device_type = "pci";
+			interrupts = <0x00 0xa8 0x04>;
+			bus-range = <0x00 0xff>;
+			clocks = <0x02 0x39 0x02 0x3a 0x02 0x3b 0x02 0x3c>;
+			phys = <0x0b 0x02>;
+			phy-names = "pcie-phy";
+			interrupt-map-mask = <0x00 0x00 0x00 0x07>;
+			interrupt-map = <0x00 0x00 0x00 0x01 0x0e 0x00 0x00 0x00 0x00 0x02 0x0e 0x01 0x00 0x00 0x00 0x03 0x0e 0x02 0x00 0x00 0x00 0x04 0x0e 0x03>;
+			#interrupt-cells = <0x01>;
+			#address-cells = <0x03>;
+			#size-cells = <0x02>;
+			status = "disabled";
+			phandle = <0x39>;
+			interrupt-controller {
+				interrupt-controller;
+				#interrupt-cells = <0x01>;
+				#address-cells = <0x00>;
+				phandle = <0x0e>;
+			};
+		};
+		pinctrl@11d00000 {
+			compatible = "mediatek,mt7981-pinctrl";
+			reg = <0x00 0x11d00000 0x00 0x1000 0x00 0x11c00000 0x00 0x1000 0x00 0x11c10000 0x00 0x1000 0x00 0x11d20000 0x00 0x1000 0x00 0x11e00000 0x00 0x1000 0x00 0x11e20000 0x00 0x1000 0x00 0x11f00000 0x00 0x1000 0x00 0x11f10000 0x00 0x1000 0x00 0x1000b000 0x00 0x1000>;
+			reg-names = "gpio\0iocfg_rt\0iocfg_rm\0iocfg_rb\0iocfg_lb\0iocfg_bl\0iocfg_tm\0iocfg_tl\0eint";
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			gpio-ranges = <0x0f 0x00 0x00 0x38>;
+			interrupt-controller;
+			interrupts = <0x00 0xe1 0x04>;
+			interrupt-parent = <0x01>;
+			#interrupt-cells = <0x02>;
+			phandle = <0x0f>;
+			mdc-mdio-pins {
+				phandle = <0x3a>;
+				mux {
+					function = "eth";
+					groups = "smi_mdc_mdio";
+				};
+			};
+			uart0-pins {
+				phandle = <0x05>;
+				mux {
+					function = "uart";
+					groups = "uart0";
+				};
+			};
+			wifi-dbdc-pins {
+				phandle = <0x1f>;
+				mux {
+					function = "eth";
+					groups = "wf0_mode1";
+				};
+				conf {
+					pins = "WF_HB1\0WF_HB2\0WF_HB3\0WF_HB4\0WF_HB0\0WF_HB0_B\0WF_HB5\0WF_HB6\0WF_HB7\0WF_HB8\0WF_HB9\0WF_HB10\0WF_TOP_CLK\0WF_TOP_DATA\0WF_XO_REQ\0WF_CBA_RESETB\0WF_DIG_RESETB";
+					drive-strength = <0x04>;
+				};
+			};
+			gbe-led0-pins {
+				phandle = <0x3b>;
+				mux {
+					function = "led";
+					groups = "gbe_led0";
+				};
+			};
+			gbe-led1-pins {
+				phandle = <0x3c>;
+				mux {
+					function = "led";
+					groups = "gbe_led1";
+				};
+			};
+			spi0-pins {
+				phandle = <0x06>;
+				mux {
+					function = "spi";
+					groups = "spi0\0spi0_wp_hold";
+				};
+				conf-pu {
+					pins = "SPI0_CS\0SPI0_HOLD\0SPI0_WP";
+					drive-strength = <0x08>;
+					bias-pull-up = <0x67>;
+				};
+				conf-pd {
+					pins = "SPI0_CLK\0SPI0_MOSI\0SPI0_MISO";
+					drive-strength = <0x08>;
+					bias-pull-down = <0x67>;
+				};
+			};
+		};
+		topmisc@11d10000 {
+			compatible = "mediatek,mt7981-topmisc\0syscon";
+			reg = <0x00 0x11d10000 0x00 0x10000>;
+			#clock-cells = <0x01>;
+			phandle = <0x10>;
+		};
+		usb-phy@11e10000 {
+			compatible = "mediatek,mt7981\0mediatek,generic-tphy-v2";
+			ranges = <0x00 0x00 0x11e10000 0x1700>;
+			#address-cells = <0x01>;
+			#size-cells = <0x01>;
+			status = "okay";
+			phandle = <0x3d>;
+			usb-phy@0 {
+				reg = <0x00 0x700>;
+				clocks = <0x04 0x6c>;
+				clock-names = "ref";
+				#phy-cells = <0x01>;
+				phandle = <0x0a>;
+			};
+			usb-phy@700 {
+				reg = <0x700 0x900>;
+				clocks = <0x04 0x64>;
+				clock-names = "ref";
+				#phy-cells = <0x01>;
+				mediatek,syscon-type = <0x10 0x218 0x00>;
+				status = "okay";
+				phandle = <0x0b>;
+			};
+		};
+		efuse@11f20000 {
+			compatible = "mediatek,mt7981-efuse\0mediatek,efuse";
+			reg = <0x00 0x11f20000 0x00 0x1000>;
+			#address-cells = <0x01>;
+			#size-cells = <0x01>;
+			status = "okay";
+			phandle = <0x3e>;
+			thermal-calib@274 {
+				reg = <0x274 0x0c>;
+				phandle = <0x07>;
+			};
+			phy-calib@8dc {
+				reg = <0x8dc 0x10>;
+				phandle = <0x1b>;
+			};
+			usb3-rx-imp@8c8 {
+				reg = <0x8c8 0x01>;
+				bits = <0x00 0x05>;
+				phandle = <0x3f>;
+			};
+			usb3-tx-imp@8c8 {
+				reg = <0x8c8 0x02>;
+				bits = <0x05 0x05>;
+				phandle = <0x40>;
+			};
+			usb3-intr@8c9 {
+				reg = <0x8c9 0x01>;
+				bits = <0x02 0x06>;
+				phandle = <0x41>;
+			};
+		};
+		clock-controller@15000000 {
+			compatible = "mediatek,mt7981-ethsys\0syscon";
+			reg = <0x00 0x15000000 0x00 0x1000>;
+			#clock-cells = <0x01>;
+			#reset-cells = <0x01>;
+			#address-cells = <0x01>;
+			#size-cells = <0x01>;
+			phandle = <0x17>;
+		};
+		wed@15010000 {
+			compatible = "mediatek,mt7981-wed\0mediatek,mt7986-wed\0syscon";
+			reg = <0x00 0x15010000 0x00 0x1000>;
+			interrupt-parent = <0x01>;
+			interrupts = <0x00 0xcd 0x04>;
+			memory-region = <0x11 0x12>;
+			memory-region-names = "wo-emi\0wo-data";
+			mediatek,wo-ccif = <0x13>;
+			mediatek,wo-ilm = <0x14>;
+			mediatek,wo-dlm = <0x15>;
+			mediatek,wo-cpuboot = <0x16>;
+			phandle = <0x1a>;
+		};
+		ethernet@15100000 {
+			compatible = "mediatek,mt7981-eth";
+			reg = <0x00 0x15100000 0x00 0x80000>;
+			interrupts = <0x00 0xc4 0x04 0x00 0xc5 0x04 0x00 0xc6 0x04 0x00 0xc7 0x04>;
+			clocks = <0x17 0x00 0x17 0x01 0x17 0x02 0x17 0x03 0x18 0x00 0x18 0x01 0x18 0x02 0x18 0x03 0x19 0x00 0x19 0x01 0x19 0x02 0x19 0x03 0x04 0x40 0x04 0x5d 0x04 0x5e>;
+			clock-names = "fe\0gp2\0gp1\0wocpu0\0sgmii_tx250m\0sgmii_rx250m\0sgmii_cdr_ref\0sgmii_cdr_fb\0sgmii2_tx250m\0sgmii2_rx250m\0sgmii2_cdr_ref\0sgmii2_cdr_fb\0sgmii_ck\0netsys0\0netsys1";
+			assigned-clocks = <0x04 0x60 0x04 0x61>;
+			assigned-clock-parents = <0x04 0x1b 0x04 0x22>;
+			mediatek,ethsys = <0x17>;
+			mediatek,sgmiisys = <0x18 0x19>;
+			mediatek,infracfg = <0x10>;
+			mediatek,wed = <0x1a>;
+			#reset-cells = <0x01>;
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "okay";
+			phandle = <0x42>;
+			mdio-bus {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+				phandle = <0x43>;
+				switch@1f {
+					compatible = "mediatek,mt7531";
+					reg = <0x1f>;
+					reset-gpios = <0x0f 0x27 0x00>;
+					phandle = <0x46>;
+					ports {
+						#address-cells = <0x01>;
+						#size-cells = <0x00>;
+						port@0 {
+							reg = <0x00>;
+							label = "lan1";
+						};
+						port@1 {
+							reg = <0x01>;
+							label = "lan2";
+						};
+						port@2 {
+							reg = <0x02>;
+							label = "lan3";
+						};
+						port@3 {
+							reg = <0x03>;
+							label = "lan4";
+						};
+						port@6 {
+							reg = <0x06>;
+							ethernet = <0x1c>;
+							phy-mode = "2500base-x";
+							fixed-link {
+								speed = <0x9c4>;
+								full-duplex;
+								pause;
+							};
+						};
+					};
+				};
+				phy@5 {
+					compatible = "ethernet-phy-id67c9.de0a";
+					reg = <0x05>;
+					reset-gpios = <0x0f 0x0e 0x01>;
+					reset-deassert-us = <0x4e20>;
+				};
+			};
+			mac@0 {
+				compatible = "mediatek,eth-mac";
+				reg = <0x00>;
+				phy-mode = "2500base-x";
+				phandle = <0x1c>;
+				fixed-link {
+					speed = <0x9c4>;
+					full-duplex;
+					pause;
+				};
+			};
+			mac@1 {
+				compatible = "mediatek,eth-mac";
+				reg = <0x01>;
+				phy-mode = "2500base-x";
+				phandle = <0x48>;
+				fixed-link {
+					speed = <0x9c4>;
+					full-duplex;
+					pause;
+				};
+			};
+		};
+		wdma@15104800 {
+			compatible = "mediatek,wed-wdma";
+			reg = <0x00 0x15104800 0x00 0x400 0x00 0x15104c00 0x00 0x400>;
+			phandle = <0x49>;
+		};
+		syscon@15194000 {
+			compatible = "mediatek,mt7986-wo-cpuboot\0syscon";
+			reg = <0x00 0x15194000 0x00 0x1000>;
+			phandle = <0x16>;
+		};
+		ap2woccif@151a5000 {
+			compatible = "mediatek,ap2woccif";
+			reg = <0x00 0x151a5000 0x00 0x1000 0x00 0x151ad000 0x00 0x1000>;
+			interrupt-parent = <0x01>;
+			interrupts = <0x00 0xd3 0x04 0x00 0xd4 0x04>;
+			phandle = <0x4a>;
+		};
+		syscon@151a5000 {
+			compatible = "mediatek,mt7986-wo-ccif\0syscon";
+			reg = <0x00 0x151a5000 0x00 0x1000>;
+			interrupt-parent = <0x01>;
+			interrupts = <0x00 0xd3 0x04>;
+			phandle = <0x13>;
+		};
+		syscon@151e0000 {
+			compatible = "mediatek,mt7986-wo-ilm\0syscon";
+			reg = <0x00 0x151e0000 0x00 0x8000>;
+			phandle = <0x14>;
+		};
+		syscon@151e8000 {
+			compatible = "mediatek,mt7986-wo-dlm\0syscon";
+			reg = <0x00 0x151e8000 0x00 0x2000>;
+			phandle = <0x15>;
+		};
+		wifi@18000000 {
+			compatible = "mediatek,mt7981-wmac";
+			reg = <0x00 0x18000000 0x00 0x1000000 0x00 0x10003000 0x00 0x1000 0x00 0x11d10000 0x00 0x1000>;
+			resets = <0x1e 0x17>;
+			reset-names = "consys";
+			pinctrl-0 = <0x1f>;
+			pinctrl-names = "dbdc";
+			clocks = <0x04 0x5f 0x04 0x5c>;
+			clock-names = "mcu\0ap2conn";
+			interrupts = <0x00 0xd5 0x04 0x00 0xd6 0x04 0x00 0xd7 0x04 0x00 0xd8 0x04>;
+			memory-region = <0x03>;
+			status = "okay";
+			phandle = <0x4b>;
+			mediatek,mtd-eeprom = <0x98 0x00>;
+		};
+	};
+	thermal-zones {
+		cpu-thermal {
+			polling-delay-passive = <0x3e8>;
+			polling-delay = <0x3e8>;
+			thermal-sensors = <0x20 0x00>;
+			phandle = <0x4c>;
+			trips {
+				active-highest {
+					temperature = <0x11170>;
+					hysteresis = <0x7d0>;
+					type = "active";
+					phandle = <0x22>;
+				};
+				active-high {
+					temperature = <0xea60>;
+					hysteresis = <0x7d0>;
+					type = "active";
+					phandle = <0x23>;
+				};
+				active-med {
+					temperature = <0xc350>;
+					hysteresis = <0x7d0>;
+					type = "active";
+					phandle = <0x24>;
+				};
+				active-low {
+					temperature = <0xafc8>;
+					hysteresis = <0x7d0>;
+					type = "active";
+					phandle = <0x25>;
+				};
+				active-lowest {
+					temperature = <0x9c40>;
+					hysteresis = <0x7d0>;
+					type = "active";
+					phandle = <0x26>;
+				};
+			};
+			cooling-maps {
+				cpu-active-highest {
+					cooling-device = <0x21 0x07 0x07>;
+					trip = <0x22>;
+				};
+				cpu-active-high {
+					cooling-device = <0x21 0x05 0x05>;
+					trip = <0x23>;
+				};
+				cpu-active-med {
+					cooling-device = <0x21 0x03 0x03>;
+					trip = <0x24>;
+				};
+				cpu-active-low {
+					cooling-device = <0x21 0x02 0x02>;
+					trip = <0x25>;
+				};
+				cpu-active-lowest {
+					cooling-device = <0x21 0x01 0x01>;
+					trip = <0x26>;
+				};
+			};
+		};
+	};
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupt-parent = <0x01>;
+		clock-frequency = <0xc65d40>;
+		interrupts = <0x01 0x0d 0x08 0x01 0x0e 0x08 0x01 0x0b 0x08 0x01 0x0a 0x08>;
+	};
+	trng {
+		compatible = "mediatek,mt7981-rng";
+	};
+	aliases {
+		serial0 = "/soc/serial@11002000";
+	};
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs-append = " rootwait";
+		phandle = <0x4d>;
+	};
+	memory {
+		reg = <0x00 0x40000000 0x00 0x20000000>;
+	};
+	regulator-5v {
+		compatible = "regulator-fixed";
+		regulator-name = "fixed-5V";
+		regulator-min-microvolt = <0x4c4b40>;
+		regulator-max-microvolt = <0x4c4b40>;
+		regulator-boot-on;
+		regulator-always-on;
+		phandle = <0x0d>;
+	};
+	gpio-keys {
+		compatible = "gpio-keys";
+		reset {
+			label = "reset";
+			linux,code = <0x198>;
+			gpios = <0x0f 0x01 0x01>;
+		};
+		wps {
+			label = "wps";
+			linux,code = <0x211>;
+			gpios = <0x0f 0x00 0x00>;
+		};
+	};
+	__symbols__ {
+		ice = "/ice_debug";
+		clk40m = "/oscillator-40m";
+		fan = "/pwm-fan";
+		reg_3p3v = "/regulator-3p3v";
+		secmon_reserved = "/reserved-memory/secmon@43000000";
+		wmcpu_emi = "/reserved-memory/wmcpu-reserved@47c80000";
+		wo_emi0 = "/reserved-memory/wo-emi@47d80000";
+		wo_data = "/reserved-memory/wo-data@47dc0000";
+		gic = "/soc/interrupt-controller@c000000";
+		consys = "/soc/consys@10000000";
+		infracfg = "/soc/clock-controller@10001000";
+		wed_pcie = "/soc/wed_pcie@10003000";
+		topckgen = "/soc/clock-controller@1001b000";
+		watchdog = "/soc/watchdog@1001c000";
+		apmixedsys = "/soc/clock-controller@1001e000";
+		pwm = "/soc/pwm@10048000";
+		sgmiisys0 = "/soc/syscon@10060000";
+		sgmiisys1 = "/soc/syscon@10070000";
+		crypto = "/soc/crypto@10320000";
+		uart0 = "/soc/serial@11002000";
+		uart1 = "/soc/serial@11003000";
+		uart2 = "/soc/serial@11004000";
+		snand = "/soc/snfi@11005000";
+		i2c0 = "/soc/i2c@11007000";
+		spi2 = "/soc/spi@11009000";
+		spi0 = "/soc/spi@1100a000";
+		spi1 = "/soc/spi@1100b000";
+		thermal = "/soc/thermal@1100c800";
+		auxadc = "/soc/adc@1100d000";
+		xhci = "/soc/usb@11200000";
+		afe = "/soc/audio-controller@11210000";
+		mmc0 = "/soc/mmc@11230000";
+		pcie = "/soc/pcie@11280000";
+		pcie_intc = "/soc/pcie@11280000/interrupt-controller";
+		pio = "/soc/pinctrl@11d00000";
+		mdio_pins = "/soc/pinctrl@11d00000/mdc-mdio-pins";
+		uart0_pins = "/soc/pinctrl@11d00000/uart0-pins";
+		wifi_dbdc_pins = "/soc/pinctrl@11d00000/wifi-dbdc-pins";
+		gbe_led0_pins = "/soc/pinctrl@11d00000/gbe-led0-pins";
+		gbe_led1_pins = "/soc/pinctrl@11d00000/gbe-led1-pins";
+		spi0_flash_pins = "/soc/pinctrl@11d00000/spi0-pins";
+		topmisc = "/soc/topmisc@11d10000";
+		usb_phy = "/soc/usb-phy@11e10000";
+		u2port0 = "/soc/usb-phy@11e10000/usb-phy@0";
+		u3port0 = "/soc/usb-phy@11e10000/usb-phy@700";
+		efuse = "/soc/efuse@11f20000";
+		thermal_calibration = "/soc/efuse@11f20000/thermal-calib@274";
+		phy_calibration = "/soc/efuse@11f20000/phy-calib@8dc";
+		comb_rx_imp_p0 = "/soc/efuse@11f20000/usb3-rx-imp@8c8";
+		comb_tx_imp_p0 = "/soc/efuse@11f20000/usb3-tx-imp@8c8";
+		comb_intr_p0 = "/soc/efuse@11f20000/usb3-intr@8c9";
+		ethsys = "/soc/clock-controller@15000000";
+		wed = "/soc/wed@15010000";
+		eth = "/soc/ethernet@15100000";
+		mdio_bus = "/soc/ethernet@15100000/mdio-bus";
+		int_gbe_phy = "/soc/ethernet@15100000/mdio-bus/ethernet-phy@0";
+		int_gbe_phy_led0 = "/soc/ethernet@15100000/mdio-bus/ethernet-phy@0/leds/int-gbe-phy-led0@0";
+		int_gbe_phy_led1 = "/soc/ethernet@15100000/mdio-bus/ethernet-phy@0/leds/int-gbe-phy-led1@1";
+		switch = "/soc/ethernet@15100000/mdio-bus/switch@1f";
+		sw_p5 = "/soc/ethernet@15100000/mdio-bus/switch@1f/ports/port@5";
+		gmac0 = "/soc/ethernet@15100000/mac@0";
+		gmac1 = "/soc/ethernet@15100000/mac@1";
+		wdma = "/soc/wdma@15104800";
+		wo_cpuboot = "/soc/syscon@15194000";
+		ap2woccif = "/soc/ap2woccif@151a5000";
+		wo_ccif0 = "/soc/syscon@151a5000";
+		wo_ilm0 = "/soc/syscon@151e0000";
+		wo_dlm0 = "/soc/syscon@151e8000";
+		wifi = "/soc/wifi@18000000";
+		cpu_thermal = "/thermal-zones/cpu-thermal";
+		cpu_trip_active_highest = "/thermal-zones/cpu-thermal/trips/active-highest";
+		cpu_trip_active_high = "/thermal-zones/cpu-thermal/trips/active-high";
+		cpu_trip_active_med = "/thermal-zones/cpu-thermal/trips/active-med";
+		cpu_trip_active_low = "/thermal-zones/cpu-thermal/trips/active-low";
+		cpu_trip_active_lowest = "/thermal-zones/cpu-thermal/trips/active-lowest";
+		chosen = "/chosen";
+		reg_5v = "/regulator-5v";
+	};
+};

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.sh      text eol=lf
+*.py      text eol=lf
+*.its     text eol=lf
+*.dts     text eol=lf
+*.md      text eol=lf
+
+# keep uci configs LF (they are parsed by busybox on the device)
+preset/etc/config/*  text eol=lf
