@@ -12,8 +12,18 @@ set -euo pipefail
 TAR="$1"; OUT="$2"
 [ -f "$TAR" ] || { echo "ERROR: tar not found: $TAR" >&2; exit 1; }
 
-for t in openssl md5sum xxd dd stat; do
+for t in openssl md5sum xxd dd stat python3 head; do
   command -v "$t" >/dev/null || { echo "ERROR: missing tool: $t" >&2; exit 1; }
+done
+
+# The vendor U-Boot untars the payload itself: it matches members by basename
+# (kernel / root) and validates the tar header checksum. Catch a wrong input here
+# instead of letting it fail as UPDATE FAILED on the device.
+[ "$(dd if="$TAR" bs=1 skip=257 count=5 2>/dev/null)" = "ustar" ] \
+  || { echo "ERROR: $TAR is not a ustar archive" >&2; exit 1; }
+for m in kernel root; do
+  tar -tf "$TAR" 2>/dev/null | grep -qE "/$m\$" \
+    || { echo "ERROR: $TAR has no sysupgrade-*/$m member" >&2; exit 1; }
 done
 
 KEY_HEX=$(printf '%s' '*jin--firwmware*' | xxd -p | tr -d '\n')

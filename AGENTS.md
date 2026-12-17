@@ -10,7 +10,7 @@
 ## 0. 一句话流程
 
 ```bash
-bash scripts/build.sh                     # 构建
+sudo bash scripts/build.sh                # 构建（必须 root）
 # 上传 jax3000c-openwrt.img 到 http://192.168.1.1/
 # 刷完：ssh root@192.168.1.1（无密码）
 ```
@@ -23,15 +23,20 @@ bash scripts/build.sh                     # 构建
 
 ```bash
 sudo apt update
-sudo apt install -y squashfs-tools u-boot-tools device-tree-compiler xz-utils python3 openssl tar
+sudo apt install -y squashfs-tools u-boot-tools device-tree-compiler xz-utils xxd coreutils python3 openssl tar
 ```
 
-必需命令：`unsquashfs` `mksquashfs` `mkimage` `dtc` `xz` `python3` `openssl` `tar`
-脚本会自动检查，缺哪个会直接报错。
+必需命令：`unsquashfs` `mksquashfs` `mkimage` `dumpimage` `dtc` `xz` `xxd` `md5sum`
+`python3` `openssl` `tar`
+脚本会自动检查，缺哪个会直接报错并提示上面的 apt 行。
+
+**权限**：请用 `root` 或 `sudo` 运行。rootfs 里的 `/dev/console` 是字符设备，
+`mksquashfs` 重建它需要 `CAP_MKNOD`；脚本会在打包后检查该节点，缺失即报错。
 
 **文件系统**：构建目录必须是 **Linux 原生文件系统**（`/tmp`、`/home` 等）。
 在 WSL 下 `/mnt/c` `/mnt/d` 等 DrvFs 挂载点无法创建 `/dev` 设备节点，squashfs 打包会失败。
-脚本默认 `WORK=/tmp/jax3000c-build`，无需改动。若在纯 Linux 上可直接用默认值。
+脚本默认 `WORK=/tmp/jax3000c-build`，并在启动时用 `stat -f` 检查文件系统类型，
+落在 DrvFs/FUSE/网络盘上会立刻报错而不是等到 `mksquashfs` 阶段才失败。
 
 **网络**：默认从 `downloads.openwrt.org` 下载官方镜像。离线构建用 `OWRT_ITB=` 指定本地文件（见 §3）。
 
@@ -56,32 +61,58 @@ docs/IMAGE_FORMAT.md      AES 加密容器格式规范（完整可独立实现�
 
 ```bash
 cd <repo>
-bash scripts/build.sh
+sudo bash scripts/build.sh
 ```
 
-产物：`jax3000c-openwrt.img`（约 9.5 MB），脚本结尾会打印 md5 和 `SELF-CHECK PASSED`。
+产物：`jax3000c-openwrt.img`（约 9.97 MB / 9,973,856 字节），脚本结尾会打印 size、md5 和 `SELF-CHECK PASSED`。
 
 **环境变量**：
 
 | 变量 | 作用 | 默认 |
 |---|---|---|
 | `OWRT_VER` | OpenWrt 版本 | `24.10.3` |
-| `OWRT_ITB` | 用本地 sysupgrade `.itb`，不联网 | 空（联网下载） |
+| `OWRT_ITB` | 用本地 sysupgrade `.itb`，不联网（原地读取，不会覆盖缓存） | 空（联网下载） |
 | `WORK` | 构建目录（必须原生 Linux FS） | `/tmp/jax3000c-build` |
 | `OUT` | 输出路径 | `<repo>/jax3000c-openwrt.img` |
+| `SOURCE_DATE_EPOCH` | 固定所有时间戳，使构建可复现（md5 稳定） | 空（用当前时间） |
+
+首次构建会把官方 `.itb` 下载到 `$WORK`，之后复用该缓存。下载失败不会留下半个文件；
+传 `OWRT_ITB=` 时脚本直接读你给的文件，不会把它写进缓存。
+
+**可复现构建**：squashfs / FIT / tar 都会记录时间戳，所以两次构建的 md5 默认不同。
+设 `SOURCE_DATE_EPOCH`（任意 Unix 秒数）后，相同输入会得到**逐字节相同**的镜像：
+
+```bash
+SOURCE_DATE_EPOCH=1700000000 sudo -E bash scripts/build.sh
+```
+
+发布镜像时建议固定它，这样别人可以用 md5 核对产物。
 
 离线构建示例：
 
 ```bash
 OWRT_ITB=/path/to/openwrt-24.10.3-mediatek-filogic-mediatek_mt7981-rfb-squashfs-sysupgrade.itb \
-  bash scripts/build.sh
+  sudo -E bash scripts/build.sh
 ```
 
-**成功的判据**（三条都要满足）：
+**成功的判据**（都要满足）：
 
 1. 末尾出现 `SELF-CHECK PASSED`
-2. 打印的 `md5` 非空，文件存在且 > 9 MB
-3. `part[0] name=b'firmware'`（说明 part 表正确）
+2. 打印的 `size` 约 9,973,856 字节（> 9 MB）且 `md5` 非空
+3. `part[0] name=b'firmware' head=24`（说明 part 表正确）
+
+构建过程中脚本会自行拦下这些错误（不必等到刷机才发现）：
+
+| 检查点 | 报错 |
+|---|---|
+| 工具缺失 | `missing tool: <x>` |
+| `WORK` 在 DrvFs/FUSE 上 | `WORK=... is on 'v9fs'` |
+| 输入不是 FIT（错文件/下载损坏/传了 initramfs） | `... is not a FIT image (magic ...)` |
+| 拆不出 gzip 内核或 squashfs | `no gzip kernel sub-image in ...` |
+| 内核不是 LZMA | `kernel.itb: kernel sub-image is not LZMA` |
+| rootfs 缺 `/dev/console` 字符节点 | `... is not a character device (mknod denied ...)` |
+| 预设没烤进去 / root 密码没清空 | `preset/... was not applied` / `root password was not cleared` |
+| TAR 不是 ustar 或缺成员 | `sysupgrade.tar is not ustar format` / `missing ...` |
 
 ---
 
@@ -154,7 +185,7 @@ bash scripts/pack.sh sysupgrade.tar out.img
 **SSH 公钥**：把公钥放到 `preset/authorized_keys`，构建时会装到
 `/etc/dropbear/authorized_keys`。
 
-改完直接重跑 `bash scripts/build.sh`。
+改完直接重跑 `sudo bash scripts/build.sh`。
 
 ---
 

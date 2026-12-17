@@ -10,11 +10,11 @@
 ## 快速开始
 
 ```bash
-sudo apt install -y squashfs-tools u-boot-tools device-tree-compiler xz-utils python3 openssl
-bash scripts/build.sh
+sudo apt install -y squashfs-tools u-boot-tools device-tree-compiler xz-utils xxd coreutils python3 openssl
+sudo bash scripts/build.sh          # root/sudo 必需：rootfs 要重建 /dev/console 字符设备
 ```
 
-产物 `jax3000c-openwrt.img`，上传到 `http://192.168.1.1/` 刷入。
+产物 `jax3000c-openwrt.img`（9,973,856 字节），上传到 `http://192.168.1.1/` 刷入。
 刷完 `ssh root@192.168.1.1`（无密码）。
 
 默认配置：
