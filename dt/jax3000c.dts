@@ -569,6 +569,9 @@
 				#address-cells = <0x01>;
 				#size-cells = <0x00>;
 				phandle = <0x43>;
+				reset-gpios = <0x0f 0x0e 0x01>;
+				reset-delay-us = <600>;
+				reset-post-delay-us = <20000>;
 				switch@1f {
 					compatible = "mediatek,mt7531";
 					reg = <0x1f>;
@@ -605,11 +608,10 @@
 						};
 					};
 				};
-				phy@5 {
-					compatible = "ethernet-phy-id67c9.de0a";
+				phy5: ethernet-phy@5 {
+					compatible = "ethernet-phy-ieee802.3-c45";
 					reg = <0x05>;
-					reset-gpios = <0x0f 0x0e 0x01>;
-					reset-deassert-us = <0x4e20>;
+					phy-mode = "2500base-x";
 				};
 			};
 			mac@0 {
@@ -627,12 +629,8 @@
 				compatible = "mediatek,eth-mac";
 				reg = <0x01>;
 				phy-mode = "2500base-x";
+				phy-handle = <&phy5>;
 				phandle = <0x48>;
-				fixed-link {
-					speed = <0x9c4>;
-					full-duplex;
-					pause;
-				};
 			};
 		};
 		wdma@15104800 {
